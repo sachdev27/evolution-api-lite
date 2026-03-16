@@ -1,0 +1,522 @@
+openapi: 3.0.3
+info:
+  title: Evolution API Lite
+  description: Lightweight version of Evolution API for WhatsApp connectivity.
+  version: 2.2.1
+servers:
+  - url: http://localhost:8080
+    description: Local server
+tags:
+  - name: Instance
+    description: Instance management and connection
+  - name: Messages
+    description: Sending various types of messages
+  - name: Chat
+    description: Chat and profile management
+  - name: Groups
+    description: Group management
+
+components:
+  securitySchemes:
+    ApiKeyAuth:
+      type: apiKey
+      in: header
+      name: apikey
+  schemas:
+    Instance:
+      type: object
+      properties:
+        instanceName:
+          type: string
+        instanceId:
+          type: string
+          format: uuid
+        status:
+          type: string
+        integration:
+          type: string
+        token:
+          type: string
+        number:
+          type: string
+        qrcode:
+          type: boolean
+        rejectCall:
+          type: boolean
+        msgCall:
+          type: string
+        groupsIgnore:
+          type: boolean
+        alwaysOnline:
+          type: boolean
+        readMessages:
+          type: boolean
+        readStatus:
+          type: boolean
+        syncFullHistory:
+          type: boolean
+    
+    SendText:
+      type: object
+      required:
+        - number
+        - text
+      properties:
+        number:
+          type: string
+        text:
+          type: string
+        delay:
+          type: integer
+        linkPreview:
+          type: boolean
+    
+    SendMedia:
+      type: object
+      required:
+        - number
+        - media
+        - mediatype
+      properties:
+        number:
+          type: string
+        media:
+          type: string
+          description: URL or Base64 string
+        mediatype:
+          type: string
+          enum: [image, document, video, audio, ptv]
+        mimetype:
+          type: string
+        caption:
+          type: string
+        fileName:
+          type: string
+
+    GroupCreate:
+      type: object
+      required:
+        - subject
+        - participants
+      properties:
+        subject:
+          type: string
+        participants:
+          type: array
+          items:
+            type: string
+        description:
+          type: string
+        promoteParticipants:
+          type: boolean
+
+    ProfileUpdate:
+      type: object
+      properties:
+        name:
+          type: string
+        status:
+          type: string
+        picture:
+          type: string
+          description: URL or Base64
+
+security:
+  - ApiKeyAuth: []
+
+paths:
+  /:
+    get:
+      summary: Welcome message
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: integer
+                  message:
+                    type: string
+                  version:
+                    type: string
+
+  /instance/create:
+    post:
+      tags:
+        - Instance
+      summary: Create a new instance
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Instance'
+      responses:
+        '201':
+          description: Created
+        '400':
+          description: Bad Request
+
+  /instance/fetchInstances:
+    get:
+      tags:
+        - Instance
+      summary: Fetch all instances
+      responses:
+        '200':
+          description: OK
+
+  /instance/connect/{instanceName}:
+    get:
+      tags:
+        - Instance
+      summary: Connect to WhatsApp (get QR code)
+      parameters:
+        - name: instanceName
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: OK
+
+  /instance/connectionState/{instanceName}:
+    get:
+      tags:
+        - Instance
+      summary: Get connection state
+      parameters:
+        - name: instanceName
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: OK
+
+  /instance/logout/{instanceName}:
+    delete:
+      tags:
+        - Instance
+      summary: Logout instance
+      parameters:
+        - name: instanceName
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: OK
+
+  /instance/delete/{instanceName}:
+    delete:
+      tags:
+        - Instance
+      summary: Delete instance
+      parameters:
+        - name: instanceName
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: OK
+
+  /message/sendText/{instanceName}:
+    post:
+      tags:
+        - Messages
+      summary: Send a text message
+      parameters:
+        - name: instanceName
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SendText'
+      responses:
+        '201':
+          description: Created
+
+  /message/sendMedia/{instanceName}:
+    post:
+      tags:
+        - Messages
+      summary: Send a media message
+      parameters:
+        - name: instanceName
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SendMedia'
+          multipart/form-data:
+            schema:
+              type: object
+              properties:
+                file:
+                  type: string
+                  format: binary
+                number:
+                  type: string
+                mediatype:
+                  type: string
+                caption:
+                  type: string
+      responses:
+        '201':
+          description: Created
+
+  /chat/whatsappNumbers/{instanceName}:
+    post:
+      tags:
+        - Chat
+      summary: Check if numbers are on WhatsApp
+      parameters:
+        - name: instanceName
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - numbers
+              properties:
+                numbers:
+                  type: array
+                  items:
+                    type: string
+      responses:
+        '200':
+          description: OK
+
+  /chat/updateProfileName/{instanceName}:
+    post:
+      tags:
+        - Chat
+      summary: Update profile name
+      parameters:
+        - name: instanceName
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - name
+              properties:
+                name:
+                  type: string
+      responses:
+        '200':
+          description: OK
+
+  /group/create/{instanceName}:
+    post:
+      tags:
+        - Groups
+      summary: Create a group
+      parameters:
+        - name: instanceName
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/GroupCreate'
+      responses:
+        '201':
+          description: Created
+
+  /message/sendPoll/{instanceName}:
+    post:
+      tags:
+        - Messages
+      summary: Send a poll message
+      parameters:
+        - name: instanceName
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - number
+                - name
+                - selectableCount
+                - values
+              properties:
+                number:
+                  type: string
+                name:
+                  type: string
+                selectableCount:
+                  type: integer
+                values:
+                  type: array
+                  items:
+                    type: string
+      responses:
+        '201':
+          description: Created
+
+  /chat/markMessageAsRead/{instanceName}:
+    post:
+      tags:
+        - Chat
+      summary: Mark message as read
+      parameters:
+        - name: instanceName
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - readMessages
+              properties:
+                readMessages:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      remoteJid:
+                        type: string
+                      fromMe:
+                        type: boolean
+                      id:
+                        type: string
+      responses:
+        '201':
+          description: Created
+
+  /chat/archiveChat/{instanceName}:
+    post:
+      tags:
+        - Chat
+      summary: Archive or unarchive a chat
+      parameters:
+        - name: instanceName
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - archive
+              properties:
+                lastMessage:
+                  type: object
+                chat:
+                  type: string
+                archive:
+                  type: boolean
+      responses:
+        '201':
+          description: Created
+
+  /label/findLabels/{instanceName}:
+    get:
+      tags:
+        - Chat
+      summary: Find labels
+      parameters:
+        - name: instanceName
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: OK
+
+  /settings/find/{instanceName}:
+    get:
+      tags:
+        - Instance
+      summary: Find instance settings
+      parameters:
+        - name: instanceName
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: OK
+
+  /settings/set/{instanceName}:
+    post:
+      tags:
+        - Instance
+      summary: Set instance settings
+      parameters:
+        - name: instanceName
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                rejectCall:
+                  type: boolean
+                msgCall:
+                  type: string
+                groupsIgnore:
+                  type: boolean
+                alwaysOnline:
+                  type: boolean
+      responses:
+        '201':
+          description: Created

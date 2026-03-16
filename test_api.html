@@ -1,0 +1,324 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Evolution API Lite | Tester</title>
+    <style>
+        :root {
+            --primary: hsl(210, 100%, 60%);
+            --bg: hsl(220, 20%, 10%);
+            --card-bg: hsla(220, 20%, 15%, 0.7);
+            --text: hsl(0, 0%, 95%);
+            --glass: hsla(0, 0%, 100%, 0.05);
+            --border: hsla(0, 0%, 100%, 0.1);
+            --success: hsl(150, 100%, 40%);
+            --danger: hsl(0, 100%, 60%);
+        }
+
+        * { box-sizing: border-box; transition: all 0.3s ease; }
+        body {
+            font-family: 'Inter', -apple-system, sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            margin: 0;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            background-image: radial-gradient(circle at 50% 50%, hsl(220, 30%, 20%), var(--bg));
+        }
+
+        .container {
+            width: 100%;
+            max-width: 900px;
+            padding: 40px;
+            background: var(--card-bg);
+            backdrop-filter: blur(20px);
+            border-radius: 24px;
+            border: 1px solid var(--border);
+            box-shadow: 0 20px 50px rgba(0,0,0,0.5);
+            margin: 20px;
+        }
+
+        h1 { font-weight: 800; letter-spacing: -1px; margin-bottom: 30px; background: linear-gradient(to right, #fff, var(--primary)); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+
+        .grid { display: grid; grid-template-columns: 1fr 1.5fr; gap: 30px; }
+        @media (max-width: 768px) { .grid { grid-template-columns: 1fr; } }
+
+        .section {
+            background: var(--glass);
+            padding: 24px;
+            border-radius: 16px;
+            border: 1px solid var(--border);
+        }
+
+        label { display: block; font-size: 12px; font-weight: 600; text-transform: uppercase; margin-bottom: 8px; color: hsla(0,0%,100%,0.5); }
+        input {
+            width: 100%;
+            padding: 12px 16px;
+            background: hsla(0,0%,0%,0.3);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            color: white;
+            margin-bottom: 20px;
+            outline: none;
+        }
+        input:focus { border-color: var(--primary); box-shadow: 0 0 10px hsla(210, 100%, 60%, 0.2); }
+
+        button {
+            width: 100%;
+            padding: 12px;
+            border: none;
+            border-radius: 8px;
+            font-weight: 600;
+            cursor: pointer;
+            background: var(--primary);
+            color: white;
+            box-shadow: 0 4px 15px hsla(210, 100%, 60%, 0.3);
+        }
+        button:hover { transform: translateY(-2px); opacity: 0.9; }
+        button:disabled { filter: grayscale(1); cursor: not-allowed; }
+
+        .instance-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 16px;
+            background: var(--glass);
+            border-radius: 12px;
+            margin-bottom: 12px;
+            border: 1px solid var(--border);
+        }
+
+        .status-badge {
+            font-size: 10px;
+            padding: 4px 8px;
+            border-radius: 20px;
+            text-transform: uppercase;
+            font-weight: 800;
+        }
+        .status-open { background: var(--success); color: white; }
+        .status-closed { background: var(--danger); color: white; }
+
+        .qr-card {
+            text-align: center;
+            background: white;
+            padding: 10px;
+            border-radius: 12px;
+            margin-top: 20px;
+            display: none;
+        }
+        .qr-card img { width: 100%; max-width: 250px; }
+
+        .toast {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            padding: 15px 25px;
+            border-radius: 8px;
+            background: var(--primary);
+            color: white;
+            transform: translateY(100px);
+            opacity: 0;
+        }
+        .toast.show { transform: translateY(0); opacity: 1; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>Evolution <span style="font-weight: 200;">Tester</span></h1>
+
+    <div class="grid">
+        <!-- Left Side: Config & Creation -->
+        <div class="column">
+            <div class="section">
+                <label>API Configuration</label>
+                <input type="text" id="baseUrl" value="http://localhost:8080" placeholder="Base URL">
+                <input type="text" id="apiKey" value="429683C4C977415CAAFCCE10F7D57E11" placeholder="API Key">
+                
+                <hr style="border: 0; border-top: 1px solid var(--border); margin: 20px 0;">
+                
+                <label>Create New Instance</label>
+                <input type="text" id="newInstanceName" placeholder="Instance Name (e.g., MyBot)">
+                <button onclick="createInstance()" id="createBtn">Create Instance</button>
+            </div>
+            
+            <div class="section" style="margin-top: 20px;">
+                <label>Send Text Message</label>
+                <input type="text" id="recipientPhone" placeholder="Recipient (e.g., 919921939226)">
+                <input type="text" id="messageText" placeholder="Message content...">
+                <button onclick="sendMessage()" id="sendBtn">Send Message</button>
+            </div>
+        </div>
+
+        <!-- Right Side: Instances & QR -->
+        <div class="column">
+            <div class="section">
+                <label>Active Instances</label>
+                <div id="instanceList">
+                    <!-- Dynamic List -->
+                    <p style="text-align: center; color: rgba(255,255,255,0.3);">No instances found.</p>
+                </div>
+                <button onclick="fetchInstances()" style="background: var(--glass); margin-top: 10px;">Refresh List</button>
+            </div>
+
+            <div id="qrContainer" class="section" style="margin-top: 20px; display: none;">
+                <label>WhatsApp Connection</label>
+                <div class="qr-card" id="qrCard">
+                    <img id="qrImg" src="" alt="QR Code">
+                </div>
+                <p id="qrStatus" style="font-size: 13px; text-align: center; margin-top: 15px;"></p>
+                <button onclick="closeQR()" style="background: hsla(0,0%,100%,0.1); margin-top: 10px;">Close Window</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div id="toast" class="toast">Action completed!</div>
+
+<script>
+    let currentInstance = null;
+    let pollInterval = null;
+
+    async function apiRequest(method, path, data = null) {
+        const baseUrl = document.getElementById('baseUrl').value;
+        const apiKey = document.getElementById('apiKey').value;
+
+        try {
+            const options = {
+                method: method,
+                headers: {
+                    'Content-Type': 'application/json',
+                    'apikey': apiKey
+                }
+            };
+            if (data) options.body = JSON.stringify(data);
+
+            const res = await fetch(`${baseUrl}${path}`, options);
+            return await res.json();
+        } catch (err) {
+            showToast("Error connecting to API", "danger");
+            return null;
+        }
+    }
+
+    function showToast(msg, type = "primary") {
+        const toast = document.getElementById('toast');
+        toast.textContent = msg;
+        toast.style.background = `var(--${type})`;
+        toast.classList.add('show');
+        setTimeout(() => toast.classList.remove('show'), 3000);
+    }
+
+    async function fetchInstances() {
+        const data = await apiRequest('GET', '/instance/fetchInstances');
+        const list = document.getElementById('instanceList');
+        list.innerHTML = '';
+        
+        if (!data || data.length === 0) {
+            list.innerHTML = '<p style="text-align: center; color: rgba(255,255,255,0.3);">No instances found.</p>';
+            return;
+        }
+
+        data.forEach(inst => {
+            const item = document.createElement('div');
+            item.className = 'instance-item';
+            const statusClass = inst.connectionStatus === 'open' ? 'status-open' : 'status-closed';
+            item.innerHTML = `
+                <div>
+                    <div style="font-weight: 700;">${inst.name}</div>
+                    <span class="status-badge ${statusClass}">${inst.connectionStatus}</span>
+                </div>
+                <div style="display:flex; gap: 8px;">
+                    <button onclick="selectInstance('${inst.name}')" style="width:auto; padding: 6px 12px; font-size: 12px; background: var(--primary);">Use</button>
+                    <button onclick="connectInstance('${inst.name}')" style="width:auto; padding: 6px 12px; font-size: 12px; background: var(--success);">Connect</button>
+                    <button onclick="deleteInstance('${inst.name}')" style="width:auto; padding: 6px 12px; font-size: 12px; background: var(--danger);">X</button>
+                </div>
+            `;
+            list.appendChild(item);
+        });
+    }
+
+    function selectInstance(name) {
+        currentInstance = name;
+        showToast(`Instance "${name}" selected`, "primary");
+    }
+
+    async function createInstance() {
+        const name = document.getElementById('newInstanceName').value;
+        if (!name) return showToast("Enter instance name", "danger");
+        
+        const res = await apiRequest('POST', '/instance/create', { instanceName: name, integration: "WHATSAPP-BAILEYS", qrcode: true });
+        if (res && res.instance) {
+            showToast(`Instance "${name}" created!`, "success");
+            fetchInstances();
+        }
+    }
+
+    async function deleteInstance(name) {
+        if (!confirm(`Delete instance ${name}?`)) return;
+        const res = await apiRequest('DELETE', `/instance/delete/${name}`);
+        showToast(`Instance ${name} deleted`, "primary");
+        fetchInstances();
+    }
+
+    async function connectInstance(name) {
+        const res = await apiRequest('GET', `/instance/connect/${name}`);
+        if (res && res.base64) {
+            document.getElementById('qrContainer').style.display = 'block';
+            document.getElementById('qrCard').style.display = 'block';
+            document.getElementById('qrImg').src = res.base64;
+            document.getElementById('qrStatus').textContent = `Waiting for scan for ${name}...`;
+            currentInstance = name;
+            startPolling(name);
+        } else {
+            showToast("Instance might already be connected", "primary");
+        }
+    }
+
+    function startPolling(name) {
+        if (pollInterval) clearInterval(pollInterval);
+        pollInterval = setInterval(async () => {
+            const res = await apiRequest('GET', `/instance/connectionState/${name}`);
+            const state = res?.instance?.state;
+            document.getElementById('qrStatus').textContent = `State: ${state}`;
+            if (state === 'open') {
+                showToast("Connected Successfully!", "success");
+                clearInterval(pollInterval);
+                document.getElementById('qrCard').style.display = 'none';
+                fetchInstances();
+            }
+        }, 3000);
+    }
+
+    function closeQR() {
+        document.getElementById('qrContainer').style.display = 'none';
+        if (pollInterval) clearInterval(pollInterval);
+    }
+
+    async function sendMessage() {
+        if (!currentInstance) return showToast("Select an instance first", "danger");
+        const phone = document.getElementById('recipientPhone').value;
+        const text = document.getElementById('messageText').value;
+        
+        const res = await apiRequest('POST', `/message/sendText/${currentInstance}`, { number: phone, text: text });
+        if (res && res.key) {
+            showToast("Message Sent!", "success");
+        } else {
+            showToast("Failed to send message", "danger");
+        }
+    }
+
+    function closeQR() {
+        document.getElementById('qrContainer').style.display = 'none';
+        if (pollInterval) clearInterval(pollInterval);
+    }
+
+    // Init
+    fetchInstances();
+</script>
+
+</body>
+</html>

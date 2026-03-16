@@ -14,8 +14,20 @@ services:
       - evolution-net
     env_file:
       - .env
+    environment:
+      - DATABASE_CONNECTION_URI=postgresql://user:pass@postgres:5432/evolution?schema=public
+      - CACHE_REDIS_URI=redis://redis:6379/6
     expose:
       - 8080
+
+    deploy:
+      resources:
+        limits:
+          cpus: "0.5"
+          memory: 512M
+        reservations:
+          cpus: "0.25"
+          memory: 256M
 
   redis:
     image: redis:latest
@@ -27,7 +39,16 @@ services:
     volumes:
       - evolution_redis:/data
     ports:
-      - 6379:6379
+      - 6380:6379
+
+    deploy:
+      resources:
+        limits:
+          cpus: "0.50"
+          memory: 256M
+        reservations:
+          cpus: "0.25"
+          memory: 128M
 
   postgres:
     container_name: postgres
@@ -37,7 +58,7 @@ services:
     command: ["postgres", "-c", "max_connections=1000", "-c", "listen_addresses=*"]
     restart: always
     ports:
-      - 5432:5432
+      - 5454:5432
     environment:
       - POSTGRES_USER=user
       - POSTGRES_PASSWORD=pass
@@ -46,7 +67,16 @@ services:
     volumes:
       - postgres_data:/var/lib/postgresql/data
     expose:
-      - 5432
+      - 5454
+
+    deploy:
+      resources:
+        limits:
+          cpus: "0.5"
+          memory: 512M
+        reservations:
+          cpus: "0.25"
+          memory: 256M
 
 volumes:
   evolution_instances:
